@@ -10,7 +10,7 @@
 
 > [Claude Code](https://docs.anthropic.com/en/docs/claude-code) 上帝模式。
 
-**这不是第三方 Claude Code 客户端。** ClawGod 是作用在官方 Claude Code 之上的运行时补丁。它兼容任何版本——当 Claude Code 升级，ClawGod 会在下次启动时自动从新版本重新抽取并重新打补丁。
+ClawGod 为官方 Claude Code 客户端提供运行时补丁。Claude Code 升级后，ClawGod 会在下次启动时自动从新版本提取内容并重新打补丁。
 
 **默认启用隐私保护：** 中和日期提示词中已识别的地区/代理隐写，并从 v2.3.0 起阻断 `x-claude-code-wiggly-dove` 自动采集 Git origin 和环境信息。保护范围和配置见[隐私保护](#隐私保护)。
 
@@ -200,15 +200,21 @@ CLAWGOD_FEATURE_GEO_NEUTRALIZE=true claude # 临时恢复 patches.json 里关闭
 
 ## 工作原理
 
-从 `@anthropic-ai/claude-code` v2.1.113 起，npm 包不再带 `cli.js`——它只是个 thin loader 转发到平台特定的 Bun standalone 二进制。ClawGod 这样适配：
+从 `@anthropic-ai/claude-code` v2.1.113 起，npm 包不再带 `cli.js`——它只是个 thin loader 转发到平台特定的 Bun standalone 二进制。
+
+对于内嵌 `cli.js` 的二进制文件，ClawGod 的处理步骤如下：
 
 1. 在 `~/.local/share/claude/versions/` 定位用户已装的 Bun native binary
-2. 从 `__BUN` segment（Mach-O / ELF / PE）抽出嵌入的 `cli.js` 源码
+2. 从 Bun 载荷中提取 `cli.js` 源码
 3. 抽出嵌入的 `.node` 原生模块（audio-capture、image-processor、computer-use-*、url-handler）放到 `~/.clawgod/vendor/`
 4. 把 `/$bunfs/...` 虚拟路径重写到本地 vendor 路径
 5. 应用 29 条正则 patch（跨版本兼容，同一组 regex 覆盖多个 release）
 6. `claude` / `clawgod` launcher 在 Bun runtime 下跑 patched cli.js
 7. 在 patched cli.js 之前加载 `bun-ant-shim.cjs`，补上 Claude Code 2.1.271+ 需要的 `Bun.ant.CellSegmenter` 渲染接口
+
+从 Claude Code 2.1.339 起，ClawGod 直接为原生二进制文件中的 Bun AOT 镜像（`BUNAOT01`）打补丁。
+
+**分段存储的 Bun 载荷。** 从 Claude Code 2.1.347 起，macOS 和 Windows 二进制文件将 Bun 载荷存放在三个连续的节中。ClawGod 从第一个节读取总长度，并校验载荷末尾的标记。已使用 2.1.347 和 2.1.351 的 macOS ARM64 和 Windows x64 官方二进制文件验证提取功能。旧版的单节格式仍受支持。
 
 `~/.clawgod/.source-version` 标记当时被 patch 的版本号。每次启动 wrapper 比对它和 `versions/` 里最新二进制；如果用户走官方途径升级了 Claude Code，下次启动会自动重打补丁。
 

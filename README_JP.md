@@ -10,7 +10,7 @@
 
 > [Claude Code](https://docs.anthropic.com/en/docs/claude-code) ゴッドモード。
 
-**これはサードパーティ製の Claude Code クライアントではありません。** ClawGod は公式 Claude Code の上に適用されるランタイムパッチです。どのバージョンにも対応し、Claude Code が更新されると次回起動時に自動的に新バージョンから再抽出・再パッチを行います。
+ClawGod は公式 Claude Code クライアントにランタイムパッチを適用します。Claude Code の更新後は、次回起動時に新しいバージョンから自動的にデータを抽出し、パッチを再適用します。
 
 **プライバシー保護はデフォルトで有効です：** 日付プロンプトに埋め込まれる既知の地域・プロキシ情報を無効化し、v2.3.0 からは `x-claude-code-wiggly-dove` による Git origin と環境情報の自動収集もブロックします。対象範囲と設定は[プライバシー保護](#プライバシー保護)を参照してください。
 
@@ -198,14 +198,20 @@ CLAWGOD_FEATURE_GEO_NEUTRALIZE=true claude  # patches.json でオフにした機
 
 ## 仕組み
 
-`@anthropic-ai/claude-code` v2.1.113 以降、npm パッケージは `cli.js` を同梱せず、プラットフォーム固有の Bun standalone バイナリへ転送する thin loader だけになりました。ClawGod は次のように対応しています：
+`@anthropic-ai/claude-code` v2.1.113 以降、npm パッケージは `cli.js` を同梱せず、プラットフォーム固有の Bun standalone バイナリへ転送する thin loader だけになりました。
+
+`cli.js` を内蔵するバイナリでは、次の手順で処理します。
 
 1. `~/.local/share/claude/versions/` からユーザの Bun ネイティブバイナリを検出
-2. `__BUN` セグメント（Mach-O / ELF / PE）から埋め込まれた `cli.js` ソースを抽出
+2. Bun ペイロードから `cli.js` のソースを抽出
 3. 埋め込まれた `.node` ネイティブモジュール（audio-capture、image-processor、computer-use-*、url-handler）を `~/.clawgod/vendor/` に抽出
 4. `/$bunfs/...` 仮想パスをローカル vendor パスに書き換え
 5. 29 個の正規表現パッチを適用（バージョン横断的——同じ regex 群で複数リリースをカバー）
 6. `claude` / `clawgod` ランチャが Bun ランタイムでパッチ済み cli.js を実行
+
+Claude Code 2.1.339 以降では、ネイティブバイナリ内の Bun AOT イメージ（`BUNAOT01`）に直接パッチを適用します。
+
+**分割された Bun ペイロード**　Claude Code 2.1.347 以降、macOS 版と Windows 版では Bun ペイロードが連続する 3 つのセクションに分かれています。ClawGod は最初のセクションから全長を読み取り、ペイロードの末尾にあるマーカーを確認します。2.1.347 と 2.1.351 の macOS ARM64 版と Windows x64 版の公式バイナリで抽出を確認しました。従来の単一セクション形式にも引き続き対応しています。
 
 `~/.clawgod/.source-version` がパッチ時のバージョンを記録します。起動毎に wrapper がそれと `versions/` の最新バイナリを比較し、ユーザが公式手段で Claude Code をアップグレードした場合は次回起動時に自動再パッチが走ります。
 

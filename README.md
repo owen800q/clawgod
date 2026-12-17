@@ -10,7 +10,7 @@
 
 > God mode for [Claude Code](https://docs.anthropic.com/en/docs/claude-code).
 
-**This is NOT a third-party Claude Code client.** ClawGod is a runtime patch applied on top of the official Claude Code. It works with any version — as Claude Code updates, ClawGod automatically re-extracts and re-patches against the new version on the next launch.
+ClawGod applies runtime patches to the official Claude Code client. After a Claude Code update, ClawGod automatically extracts and patches the new version on the next launch.
 
 **Privacy protections are enabled by default:** ClawGod neutralizes known location/proxy signals embedded in the date prompt and, since v2.3.0, blocks automatic Git origin and environment collection for `x-claude-code-wiggly-dove`. See [Privacy Protections](#privacy-protections) for coverage and configuration.
 
@@ -200,10 +200,12 @@ CLAWGOD_FEATURE_GEO_NEUTRALIZE=true claude  # temporarily re-enable one disabled
 
 ## How it works
 
-Since `@anthropic-ai/claude-code` v2.1.113, the npm package no longer ships `cli.js` — it's a thin loader that dispatches to platform-specific Bun standalone binaries. ClawGod adapts:
+Since `@anthropic-ai/claude-code` v2.1.113, the npm package no longer ships `cli.js` — it's a thin loader that dispatches to platform-specific Bun standalone binaries.
+
+For binaries with an embedded `cli.js`, ClawGod follows these steps:
 
 1. Locates the user's installed native Bun binary in `~/.local/share/claude/versions/`
-2. Extracts the embedded `cli.js` source from the `__BUN` segment (Mach-O / ELF / PE)
+2. Extracts `cli.js` from the Bun payload
 3. Extracts the embedded `.node` native modules (audio-capture, image-processor, computer-use-*, url-handler) into `~/.clawgod/vendor/`
 4. Rewrites `/$bunfs/...` virtual paths to point at the extracted modules
 5. Applies 29 regex-based patches (version-agnostic — same patches work across many releases)
@@ -211,6 +213,8 @@ Since `@anthropic-ai/claude-code` v2.1.113, the npm package no longer ships `cli
 7. Loads `bun-ant-shim.cjs` before the patched cli.js, supplying the `Bun.ant.CellSegmenter` renderer API that Claude Code 2.1.271+ expects
 
 On Claude Code 2.1.339+ the native binaries ship a Bun AOT image (`BUNAOT01`) instead of an embedded `cli.js`. ClawGod patches that image in place: it parses the image header and string-record tables (StringHeaders, Strings/LongStrings, StringConstants), resolves each patch anchor to the record that owns it, and rewrites equal-length ranges inside the `Text` section. No relocation or preload is involved, and the clean native binary is kept as a hash-checked `claude.aot.orig` backup for reverts. Anchors marked optional are skipped when a release does not contain them; required anchors still abort the install unless `--tolerate-stale` is passed.
+
+**Split Bun payloads.** Starting with Claude Code 2.1.347, macOS and Windows binaries store the Bun payload across three contiguous sections. ClawGod reads the length from the first section and checks the trailer at the end of the payload. Extraction was verified with the official macOS ARM64 and Windows x64 binaries for 2.1.347 and 2.1.351. Older single-section binaries remain supported.
 
 A `.source-version` stamp in `~/.clawgod/` records which native version was patched. On every launch the wrapper compares it against the latest binary in `versions/`; if the user upgraded Claude Code via the official installer, ClawGod auto-re-patches on the next run.
 
