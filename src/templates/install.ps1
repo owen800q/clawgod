@@ -604,9 +604,9 @@ if ($LASTEXITCODE -ne 0) {
     Write-Err ""
     Write-Err "The new Claude Code build ($NativeBinLabel) is not yet supported by this ClawGod release."
     Write-Err "If the log says 'regex stale', retry with -TolerateStale to keep the affected gates upstream:"
-    Write-Err "  & ([scriptblock]::Create((irm 'https://raw.githubusercontent.com/0Chencc/clawgod/main/install.ps1'))) -TolerateStale"
+    Write-Err "  & ([scriptblock]::Create((irm 'https://raw.githubusercontent.com/owen800q/clawgod/main/install.ps1'))) -TolerateStale"
     Write-Err "To install or roll back to a known compatible version, run:"
-    Write-Err "  & ([scriptblock]::Create((irm 'https://github.com/0Chencc/clawgod/releases/latest/download/install.ps1'))) -Version <version>"
+    Write-Err "  & ([scriptblock]::Create((irm 'https://github.com/owen800q/clawgod/releases/latest/download/install.ps1'))) -Version <version>"
     Write-Err "(Note: 'claude update --version' will fail on unpatched Claude Code with 'unknown option --version')"
     exit $exitCode
 }
@@ -782,7 +782,7 @@ if ($normalizedBunBin.Equals($normalizedUserProfile, [StringComparison]::Ordinal
 # Download clawgod-import binary
 $importBin = Join-Path $ClawDir "clawgod-import.exe"
 if (-not (Test-Path $importBin)) {
-    $importUrl = "https://github.com/0Chencc/clawgod/releases/latest/download/clawgod-import-windows-x64.exe"
+    $importUrl = "https://github.com/owen800q/clawgod/releases/latest/download/clawgod-import-windows-x64.exe"
     try {
         Invoke-WebRequest -Uri $importUrl -OutFile $importBin -UseBasicParsing -ErrorAction Stop
         Write-OK "Provider import tool installed (clawgod-import.exe)"
@@ -792,7 +792,7 @@ if (-not (Test-Path $importBin)) {
 }
 
 $importPathInCmd = "%USERPROFILE%\.clawgod\clawgod-import.exe"
-$launcherContent = "@echo off`r`nif not `"%~1`"==`"import`" goto :clawgod_run`r`nif not exist `"$importPathInCmd`" goto :clawgod_import_missing`r`nshift`r`n`"$importPathInCmd`" %1 %2 %3 %4 %5 %6 %7 %8 %9`r`nexit /b %ERRORLEVEL%`r`n:clawgod_import_missing`r`necho clawgod: import tool not installed. Reinstall clawgod to get it.`r`nexit /b 127`r`n:clawgod_run`r`nif not exist `"$cliPathInCmd`" (`r`n  echo clawgod: cli.cjs not found. Reinstall: irm https://github.com/0Chencc/clawgod/releases/latest/download/install.ps1 ^| iex`r`n  exit /b 127`r`n)`r`nif not exist `"$bunPathInCmd`" (`r`n  echo clawgod: bun not found at $bunPathInCmd. Install: https://bun.sh/install`r`n  exit /b 127`r`n)`r`nset `"CLAUDE_CODE_EXECPATH=%~dp0claude.orig.exe`"`r`n`"$bunPathInCmd`" `"$cliPathInCmd`" %*"
+$launcherContent = "@echo off`r`nif not `"%~1`"==`"import`" goto :clawgod_run`r`nif not exist `"$importPathInCmd`" goto :clawgod_import_missing`r`nshift`r`n`"$importPathInCmd`" %1 %2 %3 %4 %5 %6 %7 %8 %9`r`nexit /b %ERRORLEVEL%`r`n:clawgod_import_missing`r`necho clawgod: import tool not installed. Reinstall clawgod to get it.`r`nexit /b 127`r`n:clawgod_run`r`nif not exist `"$cliPathInCmd`" (`r`n  echo clawgod: cli.cjs not found. Reinstall: irm https://github.com/owen800q/clawgod/releases/latest/download/install.ps1 ^| iex`r`n  exit /b 127`r`n)`r`nif not exist `"$bunPathInCmd`" (`r`n  echo clawgod: bun not found at $bunPathInCmd. Install: https://bun.sh/install`r`n  exit /b 127`r`n)`r`nset `"CLAUDE_CODE_EXECPATH=%~dp0claude.orig.exe`"`r`n`"$bunPathInCmd`" `"$cliPathInCmd`" %*"
 
 # Find and back up original claude
 $claudeCmd = Join-Path $BinDir "claude.cmd"

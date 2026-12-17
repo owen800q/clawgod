@@ -14,7 +14,7 @@ if (existsSync(aotManifestFile)) {
   const manifest = JSON.parse(readFileSync(aotManifestFile, 'utf8'));
   const psScript =
     "$p=if($env:HTTPS_PROXY){$env:HTTPS_PROXY}elseif($env:HTTP_PROXY){$env:HTTP_PROXY}else{$null};" +
-    "$u='https://github.com/0Chencc/clawgod/releases/latest/download/install.ps1';" +
+    "$u='https://github.com/owen800q/clawgod/releases/latest/download/install.ps1';" +
     "if($p){iex(irm -Proxy $p $u)}else{iex(irm $u)}";
   const psB64 = Buffer.from(psScript, 'utf16le').toString('base64');
   const launcher = `// ClawGod AOT launcher (Version: ${manifest.version || 'unknown'}, mode: BUNAOT01)
@@ -43,7 +43,7 @@ if (
   const isWin = process.platform === 'win32';
   const cmd = isWin
     ? ['powershell', '-NoProfile', '-EncodedCommand', ${JSON.stringify(psB64)}]
-    : ['bash', '-c', 'curl -fsSL https://github.com/0Chencc/clawgod/releases/latest/download/install.sh | bash'];
+    : ['bash', '-c', 'curl -fsSL https://github.com/owen800q/clawgod/releases/latest/download/install.sh | bash'];
   const r = spawnSync(cmd[0], cmd.slice(1), { stdio: 'inherit', env: process.env });
   process.exit(r.status || 0);
 }

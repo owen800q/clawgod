@@ -2,9 +2,9 @@
 
 [English](README.md) | [中文](README_ZH.md) | [日本語](README_JP.md)
 
-[![Latest](https://img.shields.io/github/v/release/0chencc/clawgod?style=flat&label=Latest)](https://github.com/0Chencc/clawgod/releases/latest)
-[![Released](https://img.shields.io/github/release-date/0chencc/clawgod?style=flat&label=Released)](https://github.com/0Chencc/clawgod/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/0chencc/clawgod/total?style=flat&label=Downloads)](https://github.com/0Chencc/clawgod/releases)
+[![Latest](https://img.shields.io/github/v/release/owen800q/clawgod?style=flat&label=Latest)](https://github.com/owen800q/clawgod/releases/latest)
+[![Released](https://img.shields.io/github/release-date/owen800q/clawgod?style=flat&label=Released)](https://github.com/owen800q/clawgod/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/owen800q/clawgod/total?style=flat&label=Downloads)](https://github.com/owen800q/clawgod/releases)
 [![Compat](https://img.shields.io/github/actions/workflow/status/0chencc/clawgod/compat-daily.yml?branch=main&style=flat&label=Compat)](https://github.com/0Chencc/clawgod/actions/workflows/compat-daily.yml)
 [![Claude tested](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/0Chencc/clawgod/badges/claude-version.json&style=flat)](https://github.com/0Chencc/clawgod/actions/workflows/compat-daily.yml)
 
@@ -29,12 +29,12 @@ Install these **before** running the ClawGod installer:
 
 **macOS / Linux:**
 ```bash
-curl -fsSL https://github.com/0Chencc/clawgod/releases/latest/download/install.sh | bash
+curl -fsSL https://github.com/owen800q/clawgod/releases/latest/download/install.sh | bash
 ```
 
 **Windows (PowerShell):**
 ```powershell
-irm https://github.com/0Chencc/clawgod/releases/latest/download/install.ps1 | iex
+irm https://github.com/owen800q/clawgod/releases/latest/download/install.ps1 | iex
 ```
 
 Green logo = patched. Orange logo = original.
@@ -238,12 +238,12 @@ If you'd rather invoke the installer directly (same effect, both paths fetch the
 
 **macOS / Linux:**
 ```bash
-curl -fsSL https://github.com/0Chencc/clawgod/releases/latest/download/install.sh | bash
+curl -fsSL https://github.com/owen800q/clawgod/releases/latest/download/install.sh | bash
 ```
 
 **Windows:**
 ```powershell
-irm https://github.com/0Chencc/clawgod/releases/latest/download/install.ps1 | iex
+irm https://github.com/owen800q/clawgod/releases/latest/download/install.ps1 | iex
 ```
 
 If you'd rather drop ClawGod and use Anthropic's original `claude update` (which manages its own paths and would overwrite our launcher), uninstall first:
@@ -256,13 +256,13 @@ bash ~/.clawgod/install.sh --uninstall
 
 **macOS / Linux:**
 ```bash
-curl -fsSL https://github.com/0Chencc/clawgod/releases/latest/download/install.sh | bash -s -- --uninstall
+curl -fsSL https://github.com/owen800q/clawgod/releases/latest/download/install.sh | bash -s -- --uninstall
 hash -r  # refresh shell cache
 ```
 
 **Windows:**
 ```powershell
-irm https://github.com/0Chencc/clawgod/releases/latest/download/install.ps1 -OutFile install.ps1; .\install.ps1 -Uninstall
+irm https://github.com/owen800q/clawgod/releases/latest/download/install.ps1 -OutFile install.ps1; .\install.ps1 -Uninstall
 ```
 
 Uninstall restores `claude.orig → claude` and removes the `clawgod` alias.

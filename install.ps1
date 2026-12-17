@@ -7438,7 +7438,7 @@ if (existsSync(aotManifestFile)) {
   const manifest = JSON.parse(readFileSync(aotManifestFile, 'utf8'));
   const psScript =
     "$p=if($env:HTTPS_PROXY){$env:HTTPS_PROXY}elseif($env:HTTP_PROXY){$env:HTTP_PROXY}else{$null};" +
-    "$u='https://github.com/0Chencc/clawgod/releases/latest/download/install.ps1';" +
+    "$u='https://github.com/owen800q/clawgod/releases/latest/download/install.ps1';" +
     "if($p){iex(irm -Proxy $p $u)}else{iex(irm $u)}";
   const psB64 = Buffer.from(psScript, 'utf16le').toString('base64');
   const launcher = `// ClawGod AOT launcher (Version: ${manifest.version || 'unknown'}, mode: BUNAOT01)
@@ -7467,7 +7467,7 @@ if (
   const isWin = process.platform === 'win32';
   const cmd = isWin
     ? ['powershell', '-NoProfile', '-EncodedCommand', ${JSON.stringify(psB64)}]
-    : ['bash', '-c', 'curl -fsSL https://github.com/0Chencc/clawgod/releases/latest/download/install.sh | bash'];
+    : ['bash', '-c', 'curl -fsSL https://github.com/owen800q/clawgod/releases/latest/download/install.sh | bash'];
   const r = spawnSync(cmd[0], cmd.slice(1), { stdio: 'inherit', env: process.env });
   process.exit(r.status || 0);
 }
@@ -8494,7 +8494,7 @@ try {
       process.stderr.write('[clawgod] v' + _uc.v + ' available (installed: v' + _localVer + ") \u2014 run 'claude update' to upgrade\n");
     }
     if (!_uc || Date.now() - (_uc.t || 0) > 86400000) {
-      fetch('https://api.github.com/repos/0Chencc/clawgod/releases/latest', {
+      fetch('https://api.github.com/repos/owen800q/clawgod/releases/latest', {
         headers: { 'User-Agent': 'clawgod' },
         signal: AbortSignal.timeout(5000),
       }).then(function(r) { return r.json(); }).then(function(d) {
@@ -11063,7 +11063,7 @@ const patches = [
       // arg-quoting; payload must be UTF-16LE base64.
       const psScript =
         "$p=if($env:HTTPS_PROXY){$env:HTTPS_PROXY}elseif($env:HTTP_PROXY){$env:HTTP_PROXY}else{$null};" +
-        "$u='https://github.com/0Chencc/clawgod/releases/latest/download/install.ps1';" +
+        "$u='https://github.com/owen800q/clawgod/releases/latest/download/install.ps1';" +
         "if($p){iex(irm -Proxy $p $u)}else{iex(irm $u)}";
       const psB64 = Buffer.from(psScript, 'utf16le').toString('base64');
       return (
@@ -11079,7 +11079,7 @@ const patches = [
         `if(_ua.includes("--lean-max"))process.env.CLAWGOD_LEAN_MAX="1";` +
         `process.stderr.write("[clawgod] 'claude update' is handled by clawgod self-update.\\n[clawgod] To leave clawgod and use vanilla update: bash ~/.clawgod/install.sh --uninstall\\n[clawgod] Continuing now\\u2026\\n");` +
         `const _w=process.platform==='win32';` +
-        `const _c=_w?['powershell','-NoProfile','-EncodedCommand','${psB64}']:['bash','-c','curl -fsSL https://github.com/0Chencc/clawgod/releases/latest/download/install.sh | bash'];` +
+        `const _c=_w?['powershell','-NoProfile','-EncodedCommand','${psB64}']:['bash','-c','curl -fsSL https://github.com/owen800q/clawgod/releases/latest/download/install.sh | bash'];` +
         `const _r=require('child_process').spawnSync(_c[0],_c.slice(1),{stdio:'inherit',env:process.env});` +
         `process.exit(_r.status||0);`
       );
@@ -11853,9 +11853,9 @@ if ($LASTEXITCODE -ne 0) {
     Write-Err ""
     Write-Err "The new Claude Code build ($NativeBinLabel) is not yet supported by this ClawGod release."
     Write-Err "If the log says 'regex stale', retry with -TolerateStale to keep the affected gates upstream:"
-    Write-Err "  & ([scriptblock]::Create((irm 'https://raw.githubusercontent.com/0Chencc/clawgod/main/install.ps1'))) -TolerateStale"
+    Write-Err "  & ([scriptblock]::Create((irm 'https://raw.githubusercontent.com/owen800q/clawgod/main/install.ps1'))) -TolerateStale"
     Write-Err "To install or roll back to a known compatible version, run:"
-    Write-Err "  & ([scriptblock]::Create((irm 'https://github.com/0Chencc/clawgod/releases/latest/download/install.ps1'))) -Version <version>"
+    Write-Err "  & ([scriptblock]::Create((irm 'https://github.com/owen800q/clawgod/releases/latest/download/install.ps1'))) -Version <version>"
     Write-Err "(Note: 'claude update --version' will fail on unpatched Claude Code with 'unknown option --version')"
     exit $exitCode
 }
@@ -12075,7 +12075,7 @@ if ($normalizedBunBin.Equals($normalizedUserProfile, [StringComparison]::Ordinal
 # Download clawgod-import binary
 $importBin = Join-Path $ClawDir "clawgod-import.exe"
 if (-not (Test-Path $importBin)) {
-    $importUrl = "https://github.com/0Chencc/clawgod/releases/latest/download/clawgod-import-windows-x64.exe"
+    $importUrl = "https://github.com/owen800q/clawgod/releases/latest/download/clawgod-import-windows-x64.exe"
     try {
         Invoke-WebRequest -Uri $importUrl -OutFile $importBin -UseBasicParsing -ErrorAction Stop
         Write-OK "Provider import tool installed (clawgod-import.exe)"
@@ -12085,7 +12085,7 @@ if (-not (Test-Path $importBin)) {
 }
 
 $importPathInCmd = "%USERPROFILE%\.clawgod\clawgod-import.exe"
-$launcherContent = "@echo off`r`nif not `"%~1`"==`"import`" goto :clawgod_run`r`nif not exist `"$importPathInCmd`" goto :clawgod_import_missing`r`nshift`r`n`"$importPathInCmd`" %1 %2 %3 %4 %5 %6 %7 %8 %9`r`nexit /b %ERRORLEVEL%`r`n:clawgod_import_missing`r`necho clawgod: import tool not installed. Reinstall clawgod to get it.`r`nexit /b 127`r`n:clawgod_run`r`nif not exist `"$cliPathInCmd`" (`r`n  echo clawgod: cli.cjs not found. Reinstall: irm https://github.com/0Chencc/clawgod/releases/latest/download/install.ps1 ^| iex`r`n  exit /b 127`r`n)`r`nif not exist `"$bunPathInCmd`" (`r`n  echo clawgod: bun not found at $bunPathInCmd. Install: https://bun.sh/install`r`n  exit /b 127`r`n)`r`nset `"CLAUDE_CODE_EXECPATH=%~dp0claude.orig.exe`"`r`n`"$bunPathInCmd`" `"$cliPathInCmd`" %*"
+$launcherContent = "@echo off`r`nif not `"%~1`"==`"import`" goto :clawgod_run`r`nif not exist `"$importPathInCmd`" goto :clawgod_import_missing`r`nshift`r`n`"$importPathInCmd`" %1 %2 %3 %4 %5 %6 %7 %8 %9`r`nexit /b %ERRORLEVEL%`r`n:clawgod_import_missing`r`necho clawgod: import tool not installed. Reinstall clawgod to get it.`r`nexit /b 127`r`n:clawgod_run`r`nif not exist `"$cliPathInCmd`" (`r`n  echo clawgod: cli.cjs not found. Reinstall: irm https://github.com/owen800q/clawgod/releases/latest/download/install.ps1 ^| iex`r`n  exit /b 127`r`n)`r`nif not exist `"$bunPathInCmd`" (`r`n  echo clawgod: bun not found at $bunPathInCmd. Install: https://bun.sh/install`r`n  exit /b 127`r`n)`r`nset `"CLAUDE_CODE_EXECPATH=%~dp0claude.orig.exe`"`r`n`"$bunPathInCmd`" `"$cliPathInCmd`" %*"
 
 # Find and back up original claude
 $claudeCmd = Join-Path $BinDir "claude.cmd"

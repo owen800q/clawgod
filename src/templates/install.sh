@@ -7,7 +7,7 @@ set -e
 #  Downloads Claude Code from npm, applies patches, replaces claude command
 #
 #  用法:
-#    curl -fsSL https://raw.githubusercontent.com/0Chencc/clawgod/main/install.sh | bash
+#    curl -fsSL https://raw.githubusercontent.com/owen800q/clawgod/main/install.sh | bash
 #    # 或
 #    bash install.sh [--version 2.1.89] [--no-upgrade] [--tolerate-stale]
 # ─────────────────────────────────────────────────────────
@@ -494,9 +494,9 @@ if [ "$patch_status" -ne 0 ]; then
   warn ""
   warn "The new Claude Code build (${NATIVE_BIN_LABEL:-unknown}) is not yet supported by this ClawGod release."
   warn "If the log says 'regex stale', retry with --tolerate-stale to keep the affected gates upstream:"
-  warn "  curl -fsSL https://raw.githubusercontent.com/0Chencc/clawgod/main/install.sh | bash -s -- --tolerate-stale"
+  warn "  curl -fsSL https://raw.githubusercontent.com/owen800q/clawgod/main/install.sh | bash -s -- --tolerate-stale"
   warn "To install or roll back to a known compatible version, run:"
-  warn "  curl -fsSL https://github.com/0Chencc/clawgod/releases/latest/download/install.sh | bash -s -- --version <version>"
+  warn "  curl -fsSL https://github.com/owen800q/clawgod/releases/latest/download/install.sh | bash -s -- --version <version>"
   warn "(Note: 'claude update --version' will fail on unpatched Claude Code with \"unknown option '--version'\")"
   exit "$patch_status"
 fi
@@ -676,7 +676,7 @@ if [ ! -x "$IMPORT_BIN" ]; then
     *)      IMPORT_SUFFIX="" ;;
   esac
   if [ -n "$IMPORT_SUFFIX" ]; then
-    IMPORT_URL="https://github.com/0Chencc/clawgod/releases/latest/download/clawgod-import-$IMPORT_SUFFIX"
+    IMPORT_URL="https://github.com/owen800q/clawgod/releases/latest/download/clawgod-import-$IMPORT_SUFFIX"
     if curl -fsSL -o "$IMPORT_BIN" "$IMPORT_URL" 2>/dev/null; then
       chmod +x "$IMPORT_BIN"
       info "Provider import tool installed (clawgod-import)"
@@ -703,7 +703,7 @@ if [ \"\$1\" = \"import\" ]; then
 fi
 if [ ! -f \"\$CLAWGOD_CLI\" ]; then
   echo \"clawgod: installation at $CLAWGOD_DIR is missing (cli.cjs not found)\" >&2
-  echo \"clawgod: reinstall via  curl -fsSL https://github.com/0Chencc/clawgod/releases/latest/download/install.sh | bash\" >&2
+  echo \"clawgod: reinstall via  curl -fsSL https://github.com/owen800q/clawgod/releases/latest/download/install.sh | bash\" >&2
   echo \"clawgod: or remove this launcher:  rm \\\"\$0\\\"\" >&2
   exit 127
 fi
