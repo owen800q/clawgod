@@ -6832,7 +6832,7 @@ $extractorPath = Join-Path $ClawDir "extract-natives.mjs"
 /**
  * ClawGod Bun section extractor
  *
- * Parses the .bun (PE/ELF) or __BUN,__bun (Mach-O) section embedded in a
+ * Parses the single or split Bun payload (PE/ELF/Mach-O) embedded in a
  * Bun standalone executable, walks the module graph, and extracts:
  *   - the entry-point module      \u2192 <out>/cli.original.js
  *   - every loader=napi module    \u2192 <out>/vendor/<name>/<arch>-<os>/<name>.node
@@ -6993,6 +6993,19 @@ function findSectionElf(buf) {
   return match;
 }
 
+// Since Claude Code 2.1.347 the length covers contiguous data/code/data
+// sections. PE uses the same name for both data sections, so a candidate
+// must have a complete length prefix and a trailer at the declared end.
+function splitPayloadSize(buf, offset, sectionSize) {
+  if (sectionSize < 8 || offset + sectionSize > buf.length) return 0;
+  const length = buf.readBigUInt64LE(offset);
+  if (length > BigInt(buf.length - offset - 8)) return 0;
+  const size = 8 + Number(length);
+  if (size < 8 + OFFSET_STRUCT_SIZE + TRAILER.length) return 0;
+  const end = offset + size;
+  return buf.subarray(end - TRAILER.length, end).equals(TRAILER) ? size : 0;
+}
+
 function findSectionMacho(buf) {
   if (buf.length < MACH_HDR_SIZE_64) die('Mach-O too small');
   const cputype = buf.readUInt32LE(MACH_CPUTYPE_OFF);
@@ -7005,6 +7018,7 @@ function findSectionMacho(buf) {
   if (sizeofcmds === 0 || MACH_HDR_SIZE_64 + sizeofcmds > buf.length) die('Mach-O sizeofcmds invalid');
   const cmds = buf.subarray(MACH_HDR_SIZE_64, MACH_HDR_SIZE_64 + sizeofcmds);
 
+  let split = null;
   let match = null;
   let off = 0;
   for (let i = 0; i < ncmds; i++) {
@@ -7020,9 +7034,14 @@ function findSectionMacho(buf) {
         for (let j = 0; j < nsects; j++) {
           const s = off + SEG64_SECTS_OFF + j * SECT64_ENTRY_SIZE;
           const sectname = cmds.toString('ascii', s, s + LC_SEGNAME_LEN).replace(/\0+$/, '');
-          if (sectname === '__bun') {
+          if (sectname === '__bun' || sectname === '__bun_data') {
             const rawSize   = readU64LE(cmds, s + SECT64_SIZE_OFF, '__bun size');
             const rawOffset = cmds.readUInt32LE(s + SECT64_OFFSET_OFF);
+            if (sectname === '__bun_data') {
+              const size = splitPayloadSize(buf, rawOffset, rawSize);
+              if (size) split = { format: 'Mach-O', os: 'darwin', arch, rawOffset, rawSize: size };
+              continue;
+            }
             if (rawOffset + rawSize > buf.length) die('__bun out of file bounds');
             if (match) die('Mach-O has multiple __BUN,__bun sections');
             match = { format: 'Mach-O', os: 'darwin', arch, rawOffset, rawSize };
@@ -7032,7 +7051,8 @@ function findSectionMacho(buf) {
     }
     off += cmdsize;
   }
-  if (!match) die('Mach-O has no __BUN,__bun section');
+  match ??= split;
+  if (!match) die('Mach-O has no __BUN,__bun section or valid split Bun payload');
   return match;
 }
 
@@ -7054,20 +7074,27 @@ function findSectionPe(buf) {
   const optHdrSize = buf.readUInt16LE(peOff + PE_OPT_HDR_SIZE_OFF);
   const sectTable  = peOff + PE_COFF_HDR_SIZE + optHdrSize;
 
+  let split = null;
   let match = null;
   for (let i = 0; i < numSect; i++) {
     const entry  = sectTable + i * PE_SECTION_ENTRY_SIZE;
     const rawNm  = buf.subarray(entry, entry + PE_SECT_NAME_LEN);
     const nul    = rawNm.indexOf(0);
     const name   = rawNm.subarray(0, nul === -1 ? rawNm.length : nul).toString('ascii');
-    if (name !== BUN_SECTION_NAME) continue;
-    if (match) die('PE has multiple .bun sections');
+    if (name !== BUN_SECTION_NAME && name !== '.bundata') continue;
     const rawSize   = buf.readUInt32LE(entry + PE_SECT_RAW_SIZE_OFF);
     const rawOffset = buf.readUInt32LE(entry + PE_SECT_RAW_OFF_OFF);
+    if (name === '.bundata') {
+      const size = splitPayloadSize(buf, rawOffset, rawSize);
+      if (size) split = { format: 'PE', os: 'win32', arch, rawOffset, rawSize: size };
+      continue;
+    }
+    if (match) die('PE has multiple .bun sections');
     if (rawOffset + rawSize > buf.length) die('.bun out of file bounds');
     match = { format: 'PE', os: 'win32', arch, rawOffset, rawSize };
   }
-  if (!match) die('PE has no .bun section');
+  match ??= split;
+  if (!match) die('PE has no .bun section or valid split Bun payload');
   return match;
 }
 

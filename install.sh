@@ -6680,7 +6680,7 @@ cat > "$CLAWGOD_DIR/extract-natives.mjs" << 'EXTRACTOR_EOF'
 /**
  * ClawGod Bun section extractor
  *
- * Parses the .bun (PE/ELF) or __BUN,__bun (Mach-O) section embedded in a
+ * Parses the single or split Bun payload (PE/ELF/Mach-O) embedded in a
  * Bun standalone executable, walks the module graph, and extracts:
  *   - the entry-point module      → <out>/cli.original.js
  *   - every loader=napi module    → <out>/vendor/<name>/<arch>-<os>/<name>.node
@@ -6841,6 +6841,19 @@ function findSectionElf(buf) {
   return match;
 }
 
+// Since Claude Code 2.1.347 the length covers contiguous data/code/data
+// sections. PE uses the same name for both data sections, so a candidate
+// must have a complete length prefix and a trailer at the declared end.
+function splitPayloadSize(buf, offset, sectionSize) {
+  if (sectionSize < 8 || offset + sectionSize > buf.length) return 0;
+  const length = buf.readBigUInt64LE(offset);
+  if (length > BigInt(buf.length - offset - 8)) return 0;
+  const size = 8 + Number(length);
+  if (size < 8 + OFFSET_STRUCT_SIZE + TRAILER.length) return 0;
+  const end = offset + size;
+  return buf.subarray(end - TRAILER.length, end).equals(TRAILER) ? size : 0;
+}
+
 function findSectionMacho(buf) {
   if (buf.length < MACH_HDR_SIZE_64) die('Mach-O too small');
   const cputype = buf.readUInt32LE(MACH_CPUTYPE_OFF);
@@ -6853,6 +6866,7 @@ function findSectionMacho(buf) {
   if (sizeofcmds === 0 || MACH_HDR_SIZE_64 + sizeofcmds > buf.length) die('Mach-O sizeofcmds invalid');
   const cmds = buf.subarray(MACH_HDR_SIZE_64, MACH_HDR_SIZE_64 + sizeofcmds);
 
+  let split = null;
   let match = null;
   let off = 0;
   for (let i = 0; i < ncmds; i++) {
@@ -6868,9 +6882,14 @@ function findSectionMacho(buf) {
         for (let j = 0; j < nsects; j++) {
           const s = off + SEG64_SECTS_OFF + j * SECT64_ENTRY_SIZE;
           const sectname = cmds.toString('ascii', s, s + LC_SEGNAME_LEN).replace(/\0+$/, '');
-          if (sectname === '__bun') {
+          if (sectname === '__bun' || sectname === '__bun_data') {
             const rawSize   = readU64LE(cmds, s + SECT64_SIZE_OFF, '__bun size');
             const rawOffset = cmds.readUInt32LE(s + SECT64_OFFSET_OFF);
+            if (sectname === '__bun_data') {
+              const size = splitPayloadSize(buf, rawOffset, rawSize);
+              if (size) split = { format: 'Mach-O', os: 'darwin', arch, rawOffset, rawSize: size };
+              continue;
+            }
             if (rawOffset + rawSize > buf.length) die('__bun out of file bounds');
             if (match) die('Mach-O has multiple __BUN,__bun sections');
             match = { format: 'Mach-O', os: 'darwin', arch, rawOffset, rawSize };
@@ -6880,7 +6899,8 @@ function findSectionMacho(buf) {
     }
     off += cmdsize;
   }
-  if (!match) die('Mach-O has no __BUN,__bun section');
+  match ??= split;
+  if (!match) die('Mach-O has no __BUN,__bun section or valid split Bun payload');
   return match;
 }
 
@@ -6902,20 +6922,27 @@ function findSectionPe(buf) {
   const optHdrSize = buf.readUInt16LE(peOff + PE_OPT_HDR_SIZE_OFF);
   const sectTable  = peOff + PE_COFF_HDR_SIZE + optHdrSize;
 
+  let split = null;
   let match = null;
   for (let i = 0; i < numSect; i++) {
     const entry  = sectTable + i * PE_SECTION_ENTRY_SIZE;
     const rawNm  = buf.subarray(entry, entry + PE_SECT_NAME_LEN);
     const nul    = rawNm.indexOf(0);
     const name   = rawNm.subarray(0, nul === -1 ? rawNm.length : nul).toString('ascii');
-    if (name !== BUN_SECTION_NAME) continue;
-    if (match) die('PE has multiple .bun sections');
+    if (name !== BUN_SECTION_NAME && name !== '.bundata') continue;
     const rawSize   = buf.readUInt32LE(entry + PE_SECT_RAW_SIZE_OFF);
     const rawOffset = buf.readUInt32LE(entry + PE_SECT_RAW_OFF_OFF);
+    if (name === '.bundata') {
+      const size = splitPayloadSize(buf, rawOffset, rawSize);
+      if (size) split = { format: 'PE', os: 'win32', arch, rawOffset, rawSize: size };
+      continue;
+    }
+    if (match) die('PE has multiple .bun sections');
     if (rawOffset + rawSize > buf.length) die('.bun out of file bounds');
     match = { format: 'PE', os: 'win32', arch, rawOffset, rawSize };
   }
-  if (!match) die('PE has no .bun section');
+  match ??= split;
+  if (!match) die('PE has no .bun section or valid split Bun payload');
   return match;
 }
 
@@ -7224,10 +7251,10 @@ rm -rf "$CLAWGOD_DIR/vendor" "$CLAWGOD_DIR/bunfs" "$CLAWGOD_DIR/pathmap.json" \
 dim "Extracting cli.js + modules from $(echo "$NATIVE_BIN_LABEL") ..."
 node "$CLAWGOD_DIR/extract-natives.mjs" "$NATIVE_BIN" "$CLAWGOD_DIR" 2>&1 | while IFS= read -r line; do echo "  $line"; done
 if [ "${PIPESTATUS[0]}" -ne 0 ]; then
-  err "Failed to extract from native binary"
+  warn "Failed to extract from native binary"
   exit 1
 fi
-[ -f "$CLAWGOD_DIR/cli.original.js" ] || [ -f "$CLAWGOD_DIR/aot-manifest.json" ] || { err "cli.js or aot-manifest.json missing after extraction"; exit 1; }
+[ -f "$CLAWGOD_DIR/cli.original.js" ] || [ -f "$CLAWGOD_DIR/aot-manifest.json" ] || { warn "cli.js or aot-manifest.json missing after extraction"; exit 1; }
 
 # ─── Post-process cli.js for Bun runtime ──────────────────────
 # 0. Strip leading @bun pragma comments so Bun recognises the CJS wrapper
@@ -7469,8 +7496,8 @@ if (isChunked) {
 }
 POSTPROC_EOF
 node "$CLAWGOD_DIR/post-process.mjs" 2>&1 | while IFS= read -r line; do echo "  $line"; done
-if [ "${PIPESTATUS[0]}" -ne 0 ]; then err "Post-process failed"; exit 1; fi
-[ -f "$CLAWGOD_DIR/cli.original.cjs" ] || { err "Post-process failed"; exit 1; }
+if [ "${PIPESTATUS[0]}" -ne 0 ]; then warn "Post-process failed"; exit 1; fi
+[ -f "$CLAWGOD_DIR/cli.original.cjs" ] || { warn "Post-process failed"; exit 1; }
 
 # Stamp the source version so the wrapper can detect drift on next launch
 echo "$NATIVE_BIN_LABEL" > "$CLAWGOD_DIR/.source-version"
